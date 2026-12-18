@@ -1,0 +1,89 @@
+{
+  "categories": [
+    "Electronics",
+    "Apparel",
+    "Home & Living",
+    "Accessories"
+  ],
+  "products": [
+    {
+      "id": "prod-1",
+      "name": "BundesSound Wireless Headphones",
+      "category": "Electronics",
+      "price": 179.99,
+      "stock": 18,
+      "image": "https://placehold.co/600x400/4f46e5/ffffff?text=Headphones",
+      "description": "Active noise-canceling headphones with 40-hour battery life and spatial audio."
+    },
+    {
+      "id": "prod-2",
+      "name": "ChronoFit Smart Watch Pro",
+      "category": "Electronics",
+      "price": 229.0,
+      "stock": 12,
+      "image": "https://placehold.co/600x400/0f172a/ffffff?text=Smart+Watch",
+      "description": "AMOLED display, heart-rate tracking, GPS, and long battery life."
+    },
+    {
+      "id": "prod-3",
+      "name": "Essential Merino Hoodie",
+      "category": "Apparel",
+      "price": 89.5,
+      "stock": 30,
+      "image": "https://placehold.co/600x400/334155/ffffff?text=Merino+Hoodie",
+      "description": "A comfortable merino blend for everyday layering."
+    },
+    {
+      "id": "prod-4",
+      "name": "Minimalist Ceramic Desk Lamp",
+      "category": "Home & Living",
+      "price": 64.0,
+      "stock": 9,
+      "image": "https://placehold.co/600x400/059669/ffffff?text=Desk+Lamp",
+      "description": "Warm, dimmable LED light in a matte ceramic finish."
+    },
+    {
+      "id": "prod-5",
+      "name": "Aero Ceramic Travel Mug",
+      "category": "Home & Living",
+      "price": 32.0,
+      "stock": 42,
+      "image": "https://placehold.co/600x400/7c3aed/ffffff?text=Travel+Mug",
+      "description": "Double-wall insulated mug with a ceramic interior."
+    },
+    {
+      "id": "prod-6",
+      "name": "Urban Tech Sling Bag",
+      "category": "Accessories",
+      "price": 54.99,
+      "stock": 15,
+      "image": "https://placehold.co/600x400/2563eb/ffffff?text=Sling+Bag",
+      "description": "Water-resistant sling bag with padded gadget storage."
+    }
+  ],
+  "orders": [
+    {
+      "id": "BS-DBF6649A",
+      "created_at": "2026-12-18T10:55:31.333399+00:00",
+      "customer": {
+        "name": "Mayank",
+        "email": "starrox284@gmail.com",
+        "phone": "8512031889",
+        "address": "gbat chowk,up"
+      },
+      "items": [
+        {
+          "product_id": "prod-6",
+          "name": "Urban Tech Sling Bag",
+          "unit_price_usd": 54.99,
+          "quantity": 1
+        }
+      ],
+      "total_usd": 54.99,
+      "amount_inr": 5079.2,
+      "payment_method": "UPI",
+      "payment_status": "Pending verification",
+      "order_status": "Awaiting payment"
+    }
+  ]
+}
