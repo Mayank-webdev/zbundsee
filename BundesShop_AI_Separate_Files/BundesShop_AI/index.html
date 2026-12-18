@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BundesShop AI — Discover More. Shop Smarter.</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js CDN for Interactive 3D Product Viewer -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="bg-[#0b0f17] text-[#f8fafc] font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 surface-panel border-x-0 border-t-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo -->
+      <button onclick="switchView('store')" class="flex items-center gap-2.5 shrink-0 focus:outline-none">
+        <div class="w-9 h-9 rounded-xl surface-btn flex items-center justify-center">
+          <i class="fa-solid fa-sparkles text-sm"></i>
+        </div>
+        <div class="text-left">
+          <span class="font-extrabold text-lg tracking-tight text-[#f8fafc]">BundesShop <span class="text-emerald-400">AI</span></span>
+        </div>
+      </button>
+
+      <!-- Search Bar (Storefront) -->
+      <div id="header-search-wrap" class="flex-1 max-w-md hidden sm:block">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Search products, categories..."
+            oninput="renderStorefront()"
+            class="w-full pl-10 pr-4 py-2 rounded-xl surface-input text-sm transition"
+          />
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Display currency selector -->
+        <label class="currency-picker inline-flex items-center gap-2 px-2.5 py-2 rounded-xl border border-slate-700 bg-[#131a26] text-xs font-bold text-slate-200">
+          <i class="fa-solid fa-coins text-emerald-400"></i>
+          <span class="hidden md:inline">Currency</span>
+          <select id="currency-select" aria-label="Display currency" class="bg-transparent text-slate-100 outline-none cursor-pointer max-w-[88px]">
+            <option value="USD">USD $</option>
+            <option value="INR">INR ₹</option>
+            <option value="EUR">EUR €</option>
+            <option value="GBP">GBP £</option>
+            <option value="AED">AED د.إ</option>
+            <option value="JPY">JPY ¥</option>
+            <option value="CAD">CAD C$</option>
+            <option value="AUD">AUD A$</option>
+          </select>
+        </label>
+        <!-- Toggle Admin / Storefront -->
+        <button
+          id="toggle-view-btn"
+          onclick="toggleView()"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold transition border border-slate-700 bg-[#131a26] hover:bg-slate-800 text-[#f8fafc]"
+        >
+          <i class="fa-solid fa-sliders text-emerald-400"></i>
+          <span id="toggle-view-label" class="hidden sm:inline">Admin Panel</span>
+        </button>
+
+        <!-- Cart Button -->
+        <button
+          onclick="openCart()"
+          class="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold surface-btn transition"
+          aria-label="Open shopping cart"
+        >
+          <i class="fa-solid fa-bag-shopping"></i>
+          <span class="hidden sm:inline">Cart</span>
+          <span id="cart-badge" class="ml-0.5 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#0b0f17] text-[#f8fafc] text-xs font-extrabold">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search Bar -->
+    <div id="mobile-search-wrap" class="sm:hidden px-4 pb-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          id="mobile-search-input"
+          type="text"
+          placeholder="Search products..."
+          oninput="syncSearch(this.value)"
+          class="w-full pl-10 pr-4 py-2 rounded-xl surface-input text-sm"
+        />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== STOREFRONT VIEW ==================== -->
+    <section id="storefront-view" class="space-y-6">
+      <!-- Hero Banner -->
+      <div id="store-hero" class="rounded-2xl surface-panel p-6 sm:p-10 relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold tracking-wide uppercase mb-4 text-emerald-300">
+            <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> AI-Powered Commerce
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight text-[#f8fafc]">
+            Discover curated tech, living & everyday essentials.
+          </h1>
+          <p class="mt-3 text-[#94a3b8] text-sm sm:text-base">
+            Switch to the Admin Panel anytime to add products, manage categories, and configure your AI API key for smart descriptions.
+          </p>
+        </div>
+        <div class="hero-actions relative z-10 mt-6 flex flex-wrap gap-3">
+          <button onclick="document.getElementById('product-grid').scrollIntoView({behavior:'smooth',block:'start'})"
+            class="hero-primary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-extrabold">
+            Explore collection <i class="fa-solid fa-arrow-right"></i>
+          </button>
+          <button onclick="toggleView()"
+            class="hero-secondary inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold">
+            <i class="fa-solid fa-gauge-high"></i> Open dashboard
+          </button>
+        </div>
+        <div class="hero-orbit" aria-hidden="true">
+          <div class="orbit-ring"></div>
+          <div class="orbit-core"><i class="fa-solid fa-cube"></i></div>
+          <span class="orbit-chip chip-one"><i class="fa-solid fa-bolt"></i> Smart picks</span>
+          <span class="orbit-chip chip-two"><i class="fa-solid fa-cube"></i> 3D preview</span>
+          <span class="orbit-chip chip-three"><i class="fa-solid fa-bag-shopping"></i> Easy checkout</span>
+        </div>
+        <div class="hidden md:block absolute -right-12 -bottom-16 w-72 h-72 rounded-full bg-emerald-500/10 blur-3xl"></div>
+      </div>
+
+      <div class="trust-strip grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="trust-item"><span class="trust-icon"><i class="fa-solid fa-truck-fast"></i></span><span><b>Fast delivery</b><small>Quick, reliable fulfilment</small></span></div>
+        <div class="trust-item"><span class="trust-icon"><i class="fa-solid fa-shield-halved"></i></span><span><b>Secure checkout</b><small>Your demo cart stays local</small></span></div>
+        <div class="trust-item"><span class="trust-icon"><i class="fa-solid fa-cube"></i></span><span><b>Interactive 3D</b><small>Explore selected products</small></span></div>
+      </div>
+
+      <div id="currency-rate-status" class="text-[11px] text-slate-500 flex items-center gap-2">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        Exchange rates loading · Product prices are stored in USD
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <div id="category-filters" class="flex items-center gap-2 overflow-x-auto pb-1 w-full sm:w-auto"></div>
+        <p id="product-count-label" class="text-xs font-semibold text-[#94a3b8]"></p>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+      <!-- Empty State -->
+      <div id="store-empty-state" class="hidden text-center py-16 surface-panel rounded-2xl border-dashed border-slate-700">
+        <i class="fa-solid fa-box-open text-4xl text-slate-600 mb-3"></i>
+        <h3 class="text-lg font-semibold text-[#f8fafc]">No products found</h3>
+        <p class="text-sm text-[#94a3b8] mt-1">Try adjusting your search or category filter, or add products in the Admin Panel.</p>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="admin-view" class="hidden space-y-6">
+      <!-- Admin Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 surface-panel p-5 rounded-2xl">
+        <div>
+          <h2 class="text-xl font-bold text-[#f8fafc] flex items-center gap-2">
+            <i class="fa-solid fa-gauge-high text-emerald-400"></i> Admin Dashboard
+          </h2>
+          <p class="text-sm text-[#94a3b8] mt-0.5">Manage catalog products, categories, and AI API integration settings.</p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-semibold">
+          <div class="px-3 py-2 rounded-xl bg-slate-800/80 text-[#f8fafc] border border-slate-700">
+            Products: <span id="stat-products">0</span>
+          </div>
+          <div class="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Categories: <span id="stat-categories">0</span>
+          </div>
+          <div id="stat-ai-badge" class="px-3 py-2 rounded-xl bg-slate-900 text-[#94a3b8] border border-slate-700">
+            AI Key: Not Set
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin Layout: Sidebar + Content -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Navigation Sidebar / Tabs -->
+        <aside class="lg:col-span-3">
+          <nav class="flex lg:flex-col gap-2 overflow-x-auto pb-1 lg:pb-0">
+            <button
+              id="tab-btn-products"
+              onclick="switchAdminTab('products')"
+              class="admin-tab-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition whitespace-nowrap w-full text-left"
+            >
+              <i class="fa-solid fa-boxes-stacked w-4"></i>
+              Products Management
+            </button>
+            <button
+              id="tab-btn-categories"
+              onclick="switchAdminTab('categories')"
+              class="admin-tab-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition whitespace-nowrap w-full text-left"
+            >
+              <i class="fa-solid fa-tags w-4"></i>
+              Categories Management
+            </button>
+            <button
+              id="tab-btn-orders"
+              onclick="switchAdminTab('orders')"
+              class="admin-tab-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition whitespace-nowrap w-full text-left"
+            ><i class="fa-solid fa-receipt w-4"></i> Orders</button>
+            <button
+              id="tab-btn-ai"
+              onclick="switchAdminTab('ai')"
+              class="admin-tab-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition whitespace-nowrap w-full text-left"
+            >
+              <i class="fa-solid fa-key w-4"></i>
+              AI API Key & Data
+            </button>
+          </nav>
+        </aside>
+
+        <!-- Tab Panels -->
+        <div class="lg:col-span-9 space-y-6">
+
+          <!-- 1) PRODUCTS MANAGEMENT -->
+          <div id="admin-tab-products" class="space-y-6">
+            <!-- Add / Edit Product Form -->
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 id="product-form-title" class="text-base font-bold text-[#f8fafc]">Add New Product</h3>
+                <button
+                  id="cancel-edit-btn"
+                  onclick="resetProductForm()"
+                  class="hidden text-xs font-semibold text-[#94a3b8] hover:text-[#f8fafc] px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700"
+                >
+                  Cancel Edit
+                </button>
+              </div>
+              <form id="product-form" onsubmit="handleProductSubmit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input type="hidden" id="prod-id" />
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Product Name *</label>
+                  <input id="prod-name" type="text" required placeholder="e.g., Wireless Noise-Canceling Headphones"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Category *</label>
+                  <select id="prod-category" required
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm"></select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Base Price (USD) *</label>
+                  <input id="prod-price" type="number" step="0.01" min="0" required placeholder="99.99"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Stock Quantity *</label>
+                  <input id="prod-stock" type="number" min="0" required placeholder="25"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Image URL (optional)</label>
+                  <input id="prod-image" type="url" placeholder="https://example.com/product.jpg"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">3D Model Preset</label>
+                  <select id="prod-model3d"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm">
+                    <option value="headphones">Headphones</option>
+                    <option value="smartwatch">Smartwatch</option>
+                    <option value="hoodie">Apparel / Hoodie</option>
+                    <option value="lamp">Desk Lamp</option>
+                    <option value="mug">Bottle / Travel Mug</option>
+                    <option value="bag">Sling Bag / Pack</option>
+                    <option value="cube">Tech Box / Cube</option>
+                    <option value="sphere">Smart Orb / Sphere</option>
+                    <option value="torus">Abstract Torus</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">3D Color Tint</label>
+                  <div class="flex items-center gap-2">
+                    <input id="prod-color3d" type="color" value="#10b981"
+                      class="h-9 w-14 rounded-lg border border-slate-700 cursor-pointer bg-[#0b0f17] p-0.5" />
+                    <span class="text-xs text-[#94a3b8]">Default finish in the 3D viewer</span>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="block text-xs font-semibold text-[#94a3b8]">Product Description *</label>
+                    <button id="ai-desc-btn" type="button" onclick="generateAIDescription()"
+                      class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i> AI Auto-Fill Description
+                    </button>
+                  </div>
+                  <textarea id="prod-desc" rows="3" required placeholder="Describe key features, materials, and benefits..."
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm"></textarea>
+                </div>
+
+                <div class="sm:col-span-2 flex justify-end">
+                  <button id="product-submit-btn" type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl surface-btn text-sm font-bold transition">
+                    <i class="fa-solid fa-plus"></i> Save Product
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Products Table -->
+            <div class="surface-panel rounded-2xl overflow-hidden">
+              <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-base font-bold text-[#f8fafc]">Catalog Products</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-slate-900/80 text-[#94a3b8] text-xs uppercase tracking-wider">
+                    <tr>
+                      <th class="px-5 py-3">Image</th>
+                      <th class="px-5 py-3">Name</th>
+                      <th class="px-5 py-3">Category</th>
+                      <th class="px-5 py-3">Price</th>
+                      <th class="px-5 py-3">Stock</th>
+                      <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-products-tbody" class="divide-y divide-slate-800/80"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2) CATEGORIES MANAGEMENT -->
+          <div id="admin-tab-categories" class="hidden space-y-6">
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <h3 class="text-base font-bold text-[#f8fafc] mb-4">Add New Category</h3>
+              <form id="category-form" onsubmit="handleCategorySubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Category Name *</label>
+                  <input id="cat-name" type="text" required placeholder="e.g., Audio Gear"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Short Description</label>
+                  <div class="flex gap-2">
+                    <input id="cat-desc" type="text" placeholder="Optional description..."
+                      class="flex-1 px-3.5 py-2 rounded-xl surface-input text-sm" />
+                    <button type="submit"
+                      class="px-4 py-2 rounded-xl surface-btn text-sm font-bold transition whitespace-nowrap">
+                      <i class="fa-solid fa-plus mr-1"></i> Add
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <h3 class="text-base font-bold text-[#f8fafc] mb-4">Existing Categories</h3>
+              <div id="admin-categories-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </div>
+          </div>
+
+          <!-- 3) AI API KEY & DATA SETTINGS -->
+          <div id="admin-tab-orders" class="hidden space-y-6">
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <h3 class="text-base font-bold text-white">Customer orders</h3>
+              <p class="mt-1 text-xs text-amber-300">Orders are saved only in this browser. Confirm each UPI payment in your bank or UPI app before fulfilling it.</p>
+              <div id="admin-orders-list" class="mt-5 space-y-3"></div>
+            </div>
+          </div>
+          <div id="admin-tab-ai" class="hidden space-y-6">
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+                <div>
+                  <h3 class="text-base font-bold text-[#f8fafc]">AI API Key & Provider Settings</h3>
+                  <p class="text-xs text-[#94a3b8] mt-0.5">Stored locally in your browser via <code class="text-emerald-400">localStorage</code>.</p>
+                </div>
+                <span id="ai-status-pill" class="self-start sm:self-auto px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-[#94a3b8] border border-slate-700">
+                  Not Configured
+                </span>
+              </div>
+
+              <div class="sm:col-span-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-4 mb-1">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-lg bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-brands fa-google"></i></div>
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-bold text-white">Google Gemini API</h4>
+                    <p class="text-xs text-slate-400 mt-1 leading-5">Choose Google Gemini, paste your API key, then save and test. The default model is <code class="text-emerald-300">gemini-2.5-flash</code>.</p>
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 mt-2 text-xs font-bold text-emerald-400 hover:text-emerald-300">Get a Gemini API key <i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                  </div>
+                </div>
+              </div>
+              <form id="ai-settings-form" onsubmit="saveAISettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">AI Provider</label>
+                  <select id="ai-provider" onchange="applyProviderDefaults()"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm">
+                    <option value="gemini">Google Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="custom">Custom Endpoint</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Model Name</label>
+                  <input id="ai-model" type="text" placeholder="gemini-2.5-flash"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm font-mono" />
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">API Key</label>
+                  <div class="relative">
+                    <input id="ai-key" type="password" placeholder="Paste your API key here..."
+                      class="w-full pl-3.5 pr-11 py-2 rounded-xl surface-input text-sm font-mono" />
+                    <button type="button" onclick="toggleKeyVisibility()"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#f8fafc]">
+                      <i id="ai-key-eye" class="fa-solid fa-eye"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-[#94a3b8] mb-1">Base URL / Endpoint</label>
+                  <input id="ai-endpoint" type="url" placeholder="https://generativelanguage.googleapis.com/v1beta"
+                    class="w-full px-3.5 py-2 rounded-xl surface-input text-sm font-mono" />
+                </div>
+
+                <p class="sm:col-span-2 text-[11px] leading-5 text-amber-300/90">Security note: this single-file demo stores the API key in this browser's localStorage and calls Gemini directly from the browser. Do not use a production or shared public deployment this way; use a server-side proxy to protect the key.</p>
+
+                <!-- Feature Toggles -->
+                <div class="sm:col-span-2 pt-2 space-y-3 border-t border-slate-800">
+                  <p class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider">Enabled AI Features</p>
+                  <label class="flex items-center justify-between cursor-pointer p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                    <div>
+                      <span class="text-sm font-semibold text-[#f8fafc] block">Auto-generate product descriptions</span>
+                      <span class="text-xs text-[#94a3b8]">Enables the AI Auto-Fill button in Products Management.</span>
+                    </div>
+                    <input id="ai-feat-desc" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" checked />
+                  </label>
+                  <label class="flex items-center justify-between cursor-pointer p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                    <div>
+                      <span class="text-sm font-semibold text-[#f8fafc] block">Smart customer chat assistant</span>
+                      <span class="text-xs text-[#94a3b8]">Show an AI shopping helper badge in the storefront (preview).</span>
+                    </div>
+                    <input id="ai-feat-chat" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+                  </label>
+                  <label class="flex items-center justify-between cursor-pointer p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                    <div>
+                      <span class="text-sm font-semibold text-[#f8fafc] block">SEO tag suggestions</span>
+                      <span class="text-xs text-[#94a3b8]">Automatically recommend keywords when creating products.</span>
+                    </div>
+                    <input id="ai-feat-seo" type="checkbox" class="w-4 h-4 accent-emerald-500 rounded" />
+                  </label>
+                </div>
+
+                <div class="sm:col-span-2 flex flex-wrap items-center justify-end gap-2 pt-2">
+                  <button type="button" onclick="testAIConnection()"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700 bg-[#131a26] hover:bg-slate-800 text-[#f8fafc] text-sm font-semibold transition">
+                    <i class="fa-solid fa-plug-circle-check"></i> Test Connection
+                  </button>
+                  <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl surface-btn text-sm font-bold transition">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Configuration
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Export / Import JSON Data -->
+            <div class="surface-panel rounded-2xl p-5 sm:p-6">
+              <h3 class="text-base font-bold text-[#f8fafc] mb-1">Store Data Backup & Restore</h3>
+              <p class="text-xs text-[#94a3b8] mb-4">Export or import all categories, products, and AI settings as a JSON file.</p>
+              <div class="flex flex-wrap gap-3">
+                <button onclick="exportStoreData()"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl surface-btn text-sm font-bold transition">
+                  <i class="fa-solid fa-download"></i> Export Data (JSON)
+                </button>
+                <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700 bg-[#131a26] hover:bg-slate-800 text-[#f8fafc] text-sm font-semibold cursor-pointer transition">
+                  <i class="fa-solid fa-upload"></i> Import Data (JSON)
+                  <input type="file" accept=".json" onchange="importStoreData(event)" class="hidden" />
+                </label>
+                <button onclick="resetDemoData()"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-500/40 bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 text-sm font-semibold transition">
+                  <i class="fa-solid fa-rotate-left"></i> Reset Demo Data
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SLIDE-OVER CART DRAWER ==================== -->
+  <div id="cart-overlay" class="fixed inset-0 z-50 hidden">
+    <div onclick="closeCart()" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 h-full w-full max-w-md surface-panel border-y-0 border-r-0 shadow-2xl flex flex-col">
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-lg font-bold text-[#f8fafc] flex items-center gap-2">
+          <i class="fa-solid fa-bag-shopping text-emerald-400"></i> Your Cart
+        </h3>
+        <button onclick="closeCart()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-[#94a3b8] flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Cart Items -->
+      <div id="cart-items" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+      <!-- Drawer Footer -->
+      <div class="p-5 border-t border-slate-800 bg-slate-900/70 space-y-4">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-[#94a3b8] font-medium">Subtotal</span>
+          <span id="cart-subtotal" class="text-lg font-extrabold text-[#f8fafc]">$0.00</span>
+        </div>
+        <button
+          onclick="checkoutCart()"
+          class="w-full py-3 rounded-xl surface-btn font-bold text-sm transition flex items-center justify-center gap-2"
+        >
+          <i class="fa-solid fa-lock"></i> Proceed to Checkout
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== INTERACTIVE 3D VIEWER MODAL ==================== -->
+  <div id="viewer3d-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <!-- Backdrop -->
+    <div onclick="close3DViewer()" class="absolute inset-0 bg-black/80 backdrop-blur-md"></div>
+
+    <!-- Modal Card -->
+    <div class="relative z-10 w-full max-w-5xl max-h-[92vh] rounded-3xl overflow-hidden bg-[#0b0f17] border border-slate-700/80 shadow-2xl flex flex-col lg:flex-row text-[#f8fafc]">
+      <!-- Close Button -->
+      <button onclick="close3DViewer()" aria-label="Close 3D viewer"
+        class="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-[#f8fafc] flex items-center justify-center transition backdrop-blur-sm">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <!-- Left: 3D Canvas Area -->
+      <div class="relative flex-1 min-h-[320px] sm:min-h-[420px] lg:min-h-[540px] bg-[#0b0f17] overflow-hidden flex flex-col">
+        <!-- Top Overlay Badge -->
+        <div class="absolute top-4 left-4 z-20 flex items-center gap-2 pointer-events-none">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-700 text-xs font-semibold text-[#f8fafc]">
+            <i class="fa-solid fa-cube text-emerald-400"></i> Interactive 3D
+          </span>
+          <span class="hidden sm:inline-block text-[11px] text-[#94a3b8] bg-slate-900/80 px-2.5 py-1 rounded-full border border-slate-800">
+            Drag to rotate &bull; Scroll to zoom
+          </span>
+        </div>
+
+        <!-- Three.js Canvas Mount -->
+        <div id="viewer3d-canvas-wrap" class="w-full h-full flex-1 cursor-grab active:cursor-grabbing touch-none"></div>
+
+        <!-- Bottom Floating Toolbar -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 px-2.5 py-2 rounded-2xl bg-[#131a26]/90 backdrop-blur-md border border-slate-700 shadow-xl max-w-[95%] overflow-x-auto">
+          <button id="v3d-autorotate-btn" onclick="toggle3DAutoRotate()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap surface-btn">
+            <i class="fa-solid fa-rotate"></i> Auto-Rotate
+          </button>
+          <button onclick="reset3DCamera()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-[#f8fafc] border border-slate-700">
+            <i class="fa-solid fa-compress"></i> Reset
+          </button>
+          <button id="v3d-wireframe-btn" onclick="toggle3DWireframe()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-[#f8fafc] border border-slate-700">
+            <i class="fa-solid fa-border-all"></i> Wireframe
+          </button>
+          <button id="v3d-lighting-btn" onclick="toggle3DLighting()"
+            class="px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-[#f8fafc] border border-slate-700">
+            <i class="fa-solid fa-lightbulb text-emerald-400"></i> <span id="v3d-lighting-label">Studio</span>
+          </button>
+          <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
+          <button onclick="zoom3DCamera(-0.7)" title="Zoom In"
+            class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-[#f8fafc] flex items-center justify-center transition">
+            <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+          </button>
+          <button onclick="zoom3DCamera(0.7)" title="Zoom Out"
+            class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-[#f8fafc] flex items-center justify-center transition">
+            <i class="fa-solid fa-magnifying-glass-minus text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Product Info & Actions Sidebar -->
+      <aside class="w-full lg:w-80 bg-[#131a26] border-t lg:border-t-0 lg:border-l border-slate-800 p-5 sm:p-6 flex flex-col justify-between gap-5 overflow-y-auto">
+        <div class="space-y-4">
+          <div class="flex items-center gap-2">
+            <span id="v3d-category" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800 text-emerald-300 border border-slate-700"></span>
+            <span id="v3d-stock" class="text-xs font-semibold"></span>
+          </div>
+
+          <div>
+            <h3 id="v3d-title" class="text-xl font-bold text-[#f8fafc] leading-snug"></h3>
+            <p id="v3d-price" class="text-2xl font-extrabold text-emerald-400 mt-1"></p>
+          </div>
+
+          <p id="v3d-desc" class="text-sm text-[#94a3b8] leading-relaxed"></p>
+
+          <!-- Color Finish Swatches -->
+          <div class="pt-2 border-t border-slate-800">
+            <p class="text-xs font-semibold text-[#94a3b8] uppercase tracking-wider mb-2.5">Color Finish</p>
+            <div id="v3d-swatches" class="flex flex-wrap items-center gap-2.5"></div>
+          </div>
+        </div>
+
+        <button id="v3d-add-cart-btn"
+          class="w-full py-3 rounded-xl surface-btn font-bold text-sm transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-cart-plus"></i> Add to Cart
+        </button>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Footer / Help / More / Admin -->
+  <footer class="border-t border-slate-800 bg-[#080d15] mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+        <div class="col-span-2 md:col-span-1">
+          <button onclick="switchView('store')" class="flex items-center gap-2.5 mb-3">
+            <span class="w-9 h-9 rounded-xl surface-btn flex items-center justify-center"><i class="fa-solid fa-sparkles"></i></span>
+            <span class="font-extrabold text-lg text-white">BundesShop <span class="text-emerald-400">AI</span></span>
+          </button>
+          <p class="text-xs leading-6 text-slate-400 max-w-xs">Discover products, explore the collection and shop smarter.</p>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white mb-3">Shop</h3>
+          <div class="space-y-2.5 text-xs text-slate-400">
+            <button onclick="switchView('store'); window.scrollTo({top:0,behavior:'smooth'})" class="block hover:text-emerald-400">All Products</button>
+            <button onclick="openCart()" class="block hover:text-emerald-400">Shopping Cart</button>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white mb-3">Help</h3>
+          <div class="space-y-2.5 text-xs text-slate-400">
+            <a href="mailto:support@example.com" class="block hover:text-emerald-400">Contact Support</a>
+            <span class="block">Shipping & Returns</span>
+            <span class="block">Privacy & Security</span>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-white mb-3">More</h3>
+          <div class="space-y-2.5 text-xs text-slate-400">
+            <button onclick="switchView('admin'); window.scrollTo({top:0,behavior:'smooth'})" class="flex items-center gap-2 text-emerald-400 hover:text-emerald-300 font-bold"><i class="fa-solid fa-gauge-high"></i> Admin Panel</button>
+            <button onclick="switchView('admin'); switchAdminTab('ai'); window.scrollTo({top:0,behavior:'smooth'})" class="block hover:text-emerald-400">Gemini AI Settings</button>
+            <button onclick="exportStoreData()" class="block hover:text-emerald-400">Export Store Data</button>
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-slate-800 mt-8 pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <span>&copy; 2026 <span class="text-slate-200 font-semibold">BundesShop AI</span>. Built with Tailwind CSS & Vanilla JS.</span>
+        <span>Demo store · Data persists locally in your browser.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script src="js/app.js"></script>
+</body>
+</html>
